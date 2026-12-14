@@ -347,6 +347,20 @@ static void print_timeline(const vex_shared_t *s, uint32_t focus)
 
 /* --------------------------------------------------------------- reports */
 
+static const char *json_esc(const char *in)
+{
+    static char out[512];
+    size_t k = 0;
+    for (; *in && k < sizeof(out) - 7; in++) {
+        unsigned char ch = (unsigned char)*in;
+        if (ch == '"' || ch == '\\') { out[k++] = '\\'; out[k++] = (char)ch; }
+        else if (ch < 0x20) k += (size_t)snprintf(out + k, 7, "\\u%04x", ch);
+        else out[k++] = (char)ch;
+    }
+    out[k] = 0;
+    return out;
+}
+
 static void json_run(FILE *f, const result_t *r, int first)
 {
     fprintf(f, "%s{\"point\":\"%s\",\"hit\":%d,\"status\":\"%s\",\"fired\":%d,\"requests\":%d,"
@@ -354,7 +368,7 @@ static void json_run(FILE *f, const result_t *r, int first)
                "\"client_state\":\"%s\",\"recovery_us\":%.1f,\"wall_ms\":%.1f,\"error\":\"%s\"}",
             first ? "" : ",\n", vex_point_name(r->point), r->hit, status_name[r->status], r->fired, r->requests,
             r->duplicates, r->lost, r->unfinished, r->client_exit, r->server_starts,
-            vex_state_name(r->client_state), r->recovery_us, r->wall_ms, r->error);
+            vex_state_name(r->client_state), r->recovery_us, r->wall_ms, json_esc(r->error));
 }
 
 static void junit_write(const char *path, result_t *rs, int n)
@@ -368,7 +382,7 @@ static void junit_write(const char *path, result_t *rs, int n)
         const result_t *r = &rs[i];
         fprintf(f, "  <testcase classname=\"vex.%s\" name=\"%s hit %d\" time=\"%.3f\">", vex_point_name(r->point), vex_point_name(r->point), r->hit, r->wall_ms / 1000);
         if (r->status == R_FAIL) fprintf(f, "<failure message=\"%d duplicate, %d lost\"/>", r->duplicates, r->lost);
-        if (r->status == R_ERROR || r->status == R_TIMEOUT) fprintf(f, "<error message=\"%s\"/>", r->error);
+        if (r->status == R_ERROR || r->status == R_TIMEOUT) fprintf(f, "<error message=\"%s\"/>", json_esc(r->error));
         fprintf(f, "</testcase>\n");
     }
     fprintf(f, "</testsuite>\n");
