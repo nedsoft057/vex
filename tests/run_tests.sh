@@ -17,9 +17,9 @@ T=0; FAILED=0; CRASHES=0
 ok()   { T=$((T+1)); echo "ok $T - $1"; }
 nok()  { T=$((T+1)); FAILED=$((FAILED+1)); echo "not ok $T - $1"; [ -n "$2" ] && echo "#   $2"; }
 check(){ if [ "$1" = "$2" ]; then ok "$3"; else nok "$3" "expected [$2] got [$1]"; fi; }
-cnt()  { grep -c -- "$1" "$2" 2>/dev/null || echo 0; }   # count matching lines
-runs_of() { grep -c '"point"' "$1" 2>/dev/null || echo 0; }
-addcrash() { n=$(grep -c '"fired":1' "$1" 2>/dev/null || echo 0); CRASHES=$((CRASHES+n)); }
+cnt()  { _c=$(grep -c -- "$1" "$2" 2>/dev/null); echo ${_c:-0}; }   # count matching lines
+runs_of() { cnt '"point"' "$1"; }
+addcrash() { _f=$(cnt '"fired":1' "$1"); CRASHES=$((CRASHES+_f)); }
 
 BRAKE="-s ./actuator";   BRAKE_FIX="-s './actuator -d'"
 PUMP="-s ./pumpd";       PUMP_FIX="-s './pumpd -d'"
@@ -67,11 +67,11 @@ matrix_fixed() {
   check "$(grep -c '<testcase' $OUT/m_$1_fixed_$4.xml)" $r "$1 fixed matrix n=$4: JUnit report has $r testcases"
 }
 section2() {
-  for n in $1; do
-    matrix_naive brake ./actuator "./controller -n $n" $n
-    matrix_fixed brake "./actuator -d" "./controller -n $n" $n
-    matrix_naive pump ./pumpd "./pumpctl -n $n" $n
-    matrix_fixed pump "./pumpd -d" "./pumpctl -n $n" $n
+  for N in $1; do
+    matrix_naive brake ./actuator "./controller -n $N" $N
+    matrix_fixed brake "./actuator -d" "./controller -n $N" $N
+    matrix_naive pump ./pumpd "./pumpctl -n $N" $N
+    matrix_fixed pump "./pumpd -d" "./pumpctl -n $N" $N
   done
 }
 
@@ -97,11 +97,11 @@ section4() {
   vex run -s ./no_such_server -c ./controller -q -j $OUT/e.json >/dev/null 2>&1; check $? 2 "error: missing server binary"
   check "$(cnt 'cannot start server' $OUT/e.json)" 1 "error: missing server is explained in the report"
   vex run -s ./actuator -c ./no_such_client -q >/dev/null 2>&1; check $? 2 "error: missing client binary"
-  vex run -s "/bin/sleep 60" -c ./controller -q -j $OUT/e.json >/dev/null 2>&1; check $? 2 "error: server that never calls vex_ready()"
+  vex run -s "sleep 60" -c ./controller -q -j $OUT/e.json >/dev/null 2>&1; check $? 2 "error: server that never calls vex_ready()"
   check "$(cnt 'vex_ready' $OUT/e.json)" 1 "error: never-ready server is explained"
-  vex run -s "/bin/false" -c ./controller -q >/dev/null 2>&1;   check $? 2 "error: server that exits at once"
-  vex run -s ./actuator -c "/bin/false" -q >/dev/null 2>&1;     check $? 2 "error: client that fails"
-  vex run -s ./actuator -c "/bin/sleep 60" -t 1500 -q -j $OUT/e.json >/dev/null 2>&1; check $? 2 "error: hung client hits the timeout"
+  vex run -s false -c ./controller -q >/dev/null 2>&1;   check $? 2 "error: server that exits at once"
+  vex run -s ./actuator -c false -q >/dev/null 2>&1;     check $? 2 "error: client that fails"
+  vex run -s ./actuator -c "sleep 60" -t 1500 -q -j $OUT/e.json >/dev/null 2>&1; check $? 2 "error: hung client hits the timeout"
   check "$(cnt '"status":"TIMEOUT"' $OUT/e.json)" 1 "error: timeout is reported as TIMEOUT"
   vex run -s ./actuator -c "./controller -n 5000" -q >/dev/null 2>&1; check $? 2 "error: client rejecting bad arguments is an error, not a pass"
 }
@@ -120,7 +120,7 @@ section5() {
 # ---------------------------------------------------------- 6. hygiene
 section6() {
   sleep 1
-  left=$(pidin -F "%N" 2>/dev/null | grep -cE '(^|/)(actuator|controller|pumpd|pumpctl)$')
+  left=$(pidin -F "%N" 2>/dev/null | grep -cE '(^|/)(actuator|controller|pumpd|pumpctl) *$')
   check $left 0 "hygiene: no test processes left running"
   check "$(ls /dev/shmem 2>/dev/null | grep -c '^vex\.')" 0 "hygiene: no Vex shared memory left behind"
 }
