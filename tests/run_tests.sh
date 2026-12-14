@@ -2,7 +2,7 @@
 # Vex test suite. Runs ON the QNX 8.0 target, in the directory holding the
 # built binaries (vex, actuator, controller, pumpd, pumpctl).
 #
-#   sh run_tests.sh [quick|full]      (default full)
+#   sh run_tests.sh [quick|full|soak]   (default full; soak rounds: $VEX_SOAK_ROUNDS, default 100)
 #
 # Output is TAP. Every crash Vex injects is a real SIGKILL of a real QNX
 # process; the suite counts them and prints the total at the end.
@@ -128,11 +128,16 @@ section6() {
 echo "TAP version 13"
 echo "# vex test suite ($MODE) on $(uname -a)"
 START=$(date +%s)
-section1
-if [ "$MODE" = quick ]; then section2 "8"; section3 2; else section2 "6 20 50"; section3 10; fi
-section4
-section5
-section6
+if [ "$MODE" = soak ]; then
+  section3 ${VEX_SOAK_ROUNDS:-100}
+  section6
+else
+  section1
+  if [ "$MODE" = quick ]; then section2 "8"; section3 2; else section2 "6 20 50"; section3 10; fi
+  section4
+  section5
+  section6
+fi
 END=$(date +%s)
 echo "1..$T"
 echo "# tests: $T   failed: $FAILED   crashes injected: $CRASHES   time: $((END-START)) s"
