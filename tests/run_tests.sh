@@ -106,6 +106,15 @@ section4() {
   vex run -s ./actuator -c "./controller -n 5000" -q >/dev/null 2>&1; check $? 2 "error: client rejecting bad arguments is an error, not a pass"
 }
 
+# --------------------------------------------- 4b. interrupted mid-matrix
+section4b() {
+  vex matrix -s ./actuator -c "./controller -n 50" -q >/dev/null 2>&1 & vp=$!
+  sleep 3; kill -TERM $vp; wait $vp; check $? 130 "interrupt: SIGTERM mid-matrix exits 130"
+  sleep 1
+  check "$(ls /dev/shmem 2>/dev/null | grep -c '^vex\.')" 0 "interrupt: shared memory removed"
+  check "$(pidin -F "%N" 2>/dev/null | grep -cE '(^|/)(actuator|controller) *$')" 0 "interrupt: server and client stopped"
+}
+
 # ------------------------------------------- 5. production mode (no runner)
 section5() {
   unset VEX_SHM
@@ -135,6 +144,7 @@ else
   section1
   if [ "$MODE" = quick ]; then section2 "8"; section3 2; else section2 "6 20 50"; section3 10; fi
   section4
+  section4b
   section5
   section6
 fi

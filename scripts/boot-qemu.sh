@@ -50,9 +50,13 @@ fi
 SSH_OPTS=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
           -o PreferredAuthentications=keyboard-interactive -o LogLevel=ERROR)
 sshpass -p root ssh "${SSH_OPTS[@]}" -p 2222 root@localhost 'mkdir -p /data/home/root/vex'
-sshpass -p root scp "${SSH_OPTS[@]}" -P 2222 "$REPO"/build/x86_64/* root@localhost:/data/home/root/vex/
+sshpass -p root scp "${SSH_OPTS[@]}" -P 2222 \
+    "$REPO"/build/x86_64/{vex,actuator,controller,pumpd,pumpctl} "$REPO"/tests/run_tests.sh \
+    root@localhost:/data/home/root/vex/
 
 echo
 echo "Ready. Run Vex on the target:"
 echo "  sshpass -p root ssh -p 2222 root@localhost"
-echo "  cd /data/home/root/vex && ./vex run -P post_effect -a 3 && ./vex matrix"
+echo "  cd /data/home/root/vex"
+echo "  ./vex matrix -s ./actuator -c './controller -n 8'"
+echo "  sh run_tests.sh            # the full test suite"

@@ -137,6 +137,8 @@ static double us_between(const vex_shared_t *s, uint64_t a, uint64_t b)
 /* -------------------------------------------------------------- one run */
 
 static unsigned run_counter;
+static volatile sig_atomic_t g_stop;          /* set by SIGINT/SIGTERM */
+static void on_stop(int sig) { (void)sig; g_stop = 1; }
 
 static void stop_pid(pid_t pid)
 {
@@ -170,6 +172,7 @@ static int start_server(vex_shared_t *s, const cfg_t *c, pid_t *pid, result_t *r
             *pid = -1;
             return -1;
         }
+        if (g_stop) { snprintf(r->error, sizeof(r->error), "interrupted"); return -1; }
         if (now_ms() - t0 > 5000) {
             snprintf(r->error, sizeof(r->error), "server did not call vex_ready() within 5 s");
             return -1;
@@ -232,6 +235,7 @@ static result_t run_once(const cfg_t *c, int point, int hit, int show)
             cpid = -1;
             break;
         }
+        if (g_stop) { snprintf(r.error, sizeof(r.error), "interrupted"); break; }
         if (now_ms() - t_start > c->timeout_ms) {
             timed_out = 1;
             snprintf(r.error, sizeof(r.error), "timed out after %d ms (a client or server hung)", c->timeout_ms);
@@ -464,6 +468,7 @@ static int cmd_run(int argc, char **argv)
     if (c.quiet) printf("%s %s hit %d dup %d lost %d state %s\n", status_name[r.status], vex_point_name(r.point), r.hit, r.duplicates, r.lost, vex_state_name(r.client_state));
     if (c.json) { FILE *f = fopen(c.json, "w"); if (f) { json_run(f, &r, 1); fputc('\n', f); fclose(f); } }
     if (c.junit) junit_write(c.junit, &r, 1);
+    if (g_stop) return 130;
     switch (r.status) { case R_PASS: return 0; case R_FAIL: return 1; case R_NOFIRE: return 3; default: return 2; }
 }
 
@@ -475,6 +480,7 @@ static int cmd_matrix(int argc, char **argv)
 
     /* 1. a clean run tells us how many times each point is reached */
     result_t base = run_once(&c, 0, 0, 0);
+    if (g_stop) return 130;
     if (base.status != R_PASS) {
         fprintf(stderr, "vex: the clean baseline run did not pass (%s: %s)\n", status_name[base.status], base.error);
         return 2;
@@ -496,6 +502,7 @@ static int cmd_matrix(int argc, char **argv)
         if (hits > c.max_hits) hits = c.max_hits;
         int pass = 0, dupruns = 0, lost = 0, errs = 0, st = -1, mixed = 0; double worst = 0;
         for (int h = 1; h <= hits; h++) {
+            if (g_stop) break;
             result_t r = run_once(&c, p, h, 0);
             rs[n++] = r;
             if (r.status == R_PASS) pass++;
@@ -530,6 +537,7 @@ static int cmd_matrix(int argc, char **argv)
     }
     if (c.junit) junit_write(c.junit, rs, n);
     free(rs);
+    if (g_stop) { fprintf(stderr, "vex: interrupted, %d run(s) done, children stopped and shared memory removed\n", n); return 130; }
     return any_fail ? 1 : any_err ? 2 : 0;
 }
 
@@ -537,6 +545,11 @@ int main(int argc, char **argv)
 {
     signal(SIGPIPE, SIG_IGN);
     if (!isatty(1)) use_color = 0;
+    struct sigaction sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = on_stop;
+    sigaction(SIGINT, &sa, NULL);
+    sigaction(SIGTERM, &sa, NULL);
     if (argc < 2 || !strcmp(argv[1], "-h") || !strcmp(argv[1], "--help")) { usage(); return argc < 2 ? 2 : 0; }
     if (!strcmp(argv[1], "run")) return cmd_run(argc - 1, argv + 1);
     if (!strcmp(argv[1], "matrix")) return cmd_matrix(argc - 1, argv + 1);
