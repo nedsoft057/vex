@@ -164,7 +164,7 @@ The pump's matrix has no point A runs: in a resource manager the QNX `resmgr` li
 | Production mode | Both servers and clients run normally with the probes compiled in and no Vex runner. |
 | Hygiene | After everything: no test processes running, no `/dev/shmem/vex.*` left. |
 
-**11,541 injected crashes, 0 failures.** Latest results on QNX 8.0.0 (x86_64, QEMU):**
+**11,541 injected crashes, 0 failures.** Latest results on QNX 8.0.0 (x86_64, QEMU):
 
 | Run | Tests | Failed | Crashes injected | Time |
 |---|---|---|---|---|
