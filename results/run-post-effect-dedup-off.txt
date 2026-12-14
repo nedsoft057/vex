@@ -1,0 +1,33 @@
+
+vex run  fault: crash actuator at post_effect (hit 3)   dedup: off   requests: 6
+
+      t (us)  req    event                   detail
+         0.0  0      actuator started        gen 1, pid 2605079
+     16466.5  2      send                    
+     16516.1  2      received                
+     16518.0  2      BRAKE APPLIED           gen 1, pressure +5
+     16545.7  2      replied                 
+     16597.4  2      reply received          applied, from gen 1
+     16598.3  3      send                    
+     16638.2  3      received                
+     16640.3  3      BRAKE APPLIED           gen 1, pressure +5
+     17444.3  3      client state            controller is REPLY-blocked
+     17484.7  3      VEX: SIGKILL            at post_effect, hit 3
+     17906.4  3      MsgSend failed          errno 3 (No such process)
+     20541.2  0      actuator died           gen 1, signal 9
+     28698.9  0      actuator started        gen 2, pid 2609175
+     35796.8  3      reconnected             after 8 tries
+     35849.1  3      retry                   
+     36389.3  3      received                
+     36394.9  3      BRAKE APPLIED           gen 2, pressure +5   <-- SECOND TIME
+     36407.9  3      replied                 
+     36439.8  3      reply received          applied, from gen 2
+     36440.9  4      send                    
+     36478.2  4      received                
+     36480.4  4      BRAKE APPLIED           gen 2, pressure +5
+     36497.4  4      replied                 
+     36524.7  4      reply received          applied, from gen 2
+
+  DUPLICATE  request 3 moved the brake 2 times (total pressure 35, expected 30)
+  controller at fault: REPLY-blocked   recovery: 18955.1 us
+
