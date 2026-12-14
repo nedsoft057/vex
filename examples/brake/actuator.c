@@ -23,29 +23,32 @@
 #include "vex.h"
 #include "brake.h"
 
+/* The brake itself. Its pressure is physical: it does not reset when the
+ * actuator process dies, so it lives outside the process. */
+typedef struct {
+    int32_t pressure;
+} brake_hw_t;
+
 typedef struct {
     uint8_t seen[BRAKE_MAX_REQ];
     int32_t answer[BRAKE_MAX_REQ];
-    int32_t pressure;
 } journal_t;
 
-static journal_t *open_journal(int fresh)
+static void *open_shared(const char *name, size_t size, int fresh)
 {
-    int fd = shm_open(BRAKE_JOURNAL, O_RDWR | O_CREAT, 0600);
-    if (fd == -1 || ftruncate(fd, sizeof(journal_t)) == -1) {
-        perror("actuator: journal");
+    int fd = shm_open(name, O_RDWR | O_CREAT, 0600);
+    if (fd == -1 || ftruncate(fd, (off_t)size) == -1) {
+        perror(name);
         exit(1);
     }
-    journal_t *j = mmap(NULL, sizeof(journal_t), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+    void *p = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
     close(fd);
-    if (j == MAP_FAILED) {
+    if (p == MAP_FAILED) {
         perror("actuator: mmap");
         exit(1);
     }
-    if (fresh) {
-        memset(j, 0, sizeof(*j));
-    }
-    return j;
+    if (fresh) memset(p, 0, size);
+    return p;
 }
 
 typedef union {
@@ -64,8 +67,9 @@ int main(int argc, char **argv)
 
     /* Under test, every Vex run starts from an empty journal (generation 1);
      * restarts within the run keep it, which is the point. */
-    journal_t *j = journal_on ? open_journal(vex_generation() <= 1) : NULL;
-    int32_t pressure = j ? j->pressure : 0;
+    int fresh = vex_generation() <= 1;
+    brake_hw_t *hw = open_shared(BRAKE_HW, sizeof(brake_hw_t), fresh);
+    journal_t *j = journal_on ? open_shared(BRAKE_JOURNAL, sizeof(journal_t), fresh) : NULL;
 
     name_attach_t *att = name_attach(NULL, BRAKE_SERVICE, 0);
     if (att == NULL) {
@@ -99,15 +103,14 @@ int main(int argc, char **argv)
             rep.status = BRAKE_DUPLICATE;              /* already done before a crash */
             rep.total = j->answer[id];
         } else {
-            pressure += msg.brake.pressure;            /* the side effect */
+            hw->pressure += msg.brake.pressure;        /* the side effect */
             vex_effect(id, msg.brake.pressure);
             if (j) {
-                j->pressure = pressure;
-                j->answer[id] = pressure;
+                j->answer[id] = hw->pressure;
                 j->seen[id] = 1;
             }
             rep.status = BRAKE_APPLIED;
-            rep.total = pressure;
+            rep.total = hw->pressure;
         }
 
         vex_point(VEX_POST_EFFECT, id);                /* C */

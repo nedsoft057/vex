@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 #define BRAKE_SERVICE   "vex_brake"
+#define BRAKE_HW      "/vex_brake_hw"
 #define BRAKE_JOURNAL   "/vex_brake_journal"
 #define BRAKE_MAX_REQ   4096
 #define BRAKE_MSG_APPLY 0x5601      /* above the _IO_* range */
