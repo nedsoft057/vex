@@ -1,0 +1,21 @@
+$ ./vex matrix -s ./actuator -c "./controller -n 8"
+
+vex matrix  baseline: 8 requests, points reached A=8 B=8 C=8
+
+  point          runs   pass  duplicates   lost  errors  client at fault  max recov (us)
+  pre_receive       7      7           0      0       0  SEND-blocked            12949.5
+  pre_effect        8      8           0      0       0  REPLY-blocked           14655.3
+  post_effect       8      0           8      0       0  REPLY-blocked           15620.8
+
+  23 crash runs in 1.0 s.  FAIL  a retry applied a side effect twice (or lost one).
+
+$ ./vex matrix -s "./actuator -d" -c "./controller -n 8"
+
+vex matrix  baseline: 8 requests, points reached A=8 B=8 C=8
+
+  point          runs   pass  duplicates   lost  errors  client at fault  max recov (us)
+  pre_receive       7      7           0      0       0  SEND-blocked            10518.6
+  pre_effect        8      8           0      0       0  REPLY-blocked           14733.3
+  post_effect       8      8           0      0       0  REPLY-blocked           14921.7
+
+  23 crash runs in 1.0 s.  PASS  every request applied exactly once at every crash point.

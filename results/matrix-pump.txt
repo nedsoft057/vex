@@ -1,0 +1,21 @@
+$ ./vex matrix -s ./pumpd -c "./pumpctl -n 8"
+
+vex matrix  baseline: 8 requests, points reached A=0 B=8 C=8
+
+  point          runs   pass  duplicates   lost  errors  client at fault  max recov (us)
+  pre_receive       0      0           0      0       0  unknown                     0.0
+  pre_effect        8      8           0      0       0  REPLY-blocked           10526.9
+  post_effect       8      0           8      0       0  REPLY-blocked           12077.9
+
+  16 crash runs in 0.6 s.  FAIL  a retry applied a side effect twice (or lost one).
+
+$ ./vex matrix -s "./pumpd -d" -c "./pumpctl -n 8"
+
+vex matrix  baseline: 8 requests, points reached A=0 B=8 C=8
+
+  point          runs   pass  duplicates   lost  errors  client at fault  max recov (us)
+  pre_receive       0      0           0      0       0  unknown                     0.0
+  pre_effect        8      8           0      0       0  REPLY-blocked           12562.7
+  post_effect       8      8           0      0       0  REPLY-blocked           14229.9
+
+  16 crash runs in 0.6 s.  PASS  every request applied exactly once at every crash point.

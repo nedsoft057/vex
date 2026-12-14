@@ -1,0 +1,102 @@
+TAP version 13
+# vex test suite (full) on QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+ok 1 - brake: clean run passes
+ok 2 - brake naive: crash at C (hit 3) is reported as a duplicate
+ok 3 - brake naive: exactly one request applied twice
+ok 4 - brake naive: kernel saw the client REPLY-blocked at C
+ok 5 - brake fixed: same crash at C passes
+ok 6 - brake naive: crash at B is safe (nothing applied yet)
+ok 7 - brake: a hit that never happens reports NOFIRE (exit 3)
+ok 8 - pump: clean run passes
+ok 9 - pump naive: crash at C (hit 3) is reported as a duplicate
+ok 10 - pump naive: exactly one request applied twice
+ok 11 - pump naive: kernel saw the client REPLY-blocked at C
+ok 12 - pump fixed: same crash at C passes
+ok 13 - pump naive: crash at B is safe (nothing applied yet)
+ok 14 - pump: a hit that never happens reports NOFIRE (exit 3)
+ok 15 - brake: crash at A is safe
+ok 16 - brake: kernel saw the client SEND-blocked at A
+ok 17 - brake naive matrix n=6: exit 1 (duplicates found)
+ok 18 - brake naive matrix n=6: all 6 post_effect runs caught a duplicate
+ok 19 - brake naive matrix n=6: no duplicates at A or B
+ok 20 - brake naive matrix n=6: nothing lost
+ok 21 - brake naive matrix n=6: no errors or timeouts
+ok 22 - brake naive matrix n=6: client REPLY-blocked at every B/C crash
+ok 23 - brake naive matrix n=6: client SEND-blocked at every A crash
+ok 24 - brake fixed matrix n=6: exit 0
+ok 25 - brake fixed matrix n=6: all 17 runs PASS
+ok 26 - brake fixed matrix n=6: JUnit report has 17 testcases
+ok 27 - pump naive matrix n=6: exit 1 (duplicates found)
+ok 28 - pump naive matrix n=6: all 6 post_effect runs caught a duplicate
+ok 29 - pump naive matrix n=6: no duplicates at A or B
+ok 30 - pump naive matrix n=6: nothing lost
+ok 31 - pump naive matrix n=6: no errors or timeouts
+ok 32 - pump naive matrix n=6: client REPLY-blocked at every B/C crash
+ok 33 - pump naive matrix n=6: client SEND-blocked at every A crash
+ok 34 - pump fixed matrix n=6: exit 0
+ok 35 - pump fixed matrix n=6: all 12 runs PASS
+ok 36 - pump fixed matrix n=6: JUnit report has 12 testcases
+ok 37 - brake naive matrix n=20: exit 1 (duplicates found)
+ok 38 - brake naive matrix n=20: all 20 post_effect runs caught a duplicate
+ok 39 - brake naive matrix n=20: no duplicates at A or B
+ok 40 - brake naive matrix n=20: nothing lost
+ok 41 - brake naive matrix n=20: no errors or timeouts
+ok 42 - brake naive matrix n=20: client REPLY-blocked at every B/C crash
+ok 43 - brake naive matrix n=20: client SEND-blocked at every A crash
+ok 44 - brake fixed matrix n=20: exit 0
+ok 45 - brake fixed matrix n=20: all 59 runs PASS
+ok 46 - brake fixed matrix n=20: JUnit report has 59 testcases
+ok 47 - pump naive matrix n=20: exit 1 (duplicates found)
+ok 48 - pump naive matrix n=20: all 20 post_effect runs caught a duplicate
+ok 49 - pump naive matrix n=20: no duplicates at A or B
+ok 50 - pump naive matrix n=20: nothing lost
+ok 51 - pump naive matrix n=20: no errors or timeouts
+ok 52 - pump naive matrix n=20: client REPLY-blocked at every B/C crash
+ok 53 - pump naive matrix n=20: client SEND-blocked at every A crash
+ok 54 - pump fixed matrix n=20: exit 0
+ok 55 - pump fixed matrix n=20: all 40 runs PASS
+ok 56 - pump fixed matrix n=20: JUnit report has 40 testcases
+ok 57 - brake naive matrix n=50: exit 1 (duplicates found)
+ok 58 - brake naive matrix n=50: all 50 post_effect runs caught a duplicate
+ok 59 - brake naive matrix n=50: no duplicates at A or B
+ok 60 - brake naive matrix n=50: nothing lost
+ok 61 - brake naive matrix n=50: no errors or timeouts
+ok 62 - brake naive matrix n=50: client REPLY-blocked at every B/C crash
+ok 63 - brake naive matrix n=50: client SEND-blocked at every A crash
+ok 64 - brake fixed matrix n=50: exit 0
+ok 65 - brake fixed matrix n=50: all 149 runs PASS
+ok 66 - brake fixed matrix n=50: JUnit report has 149 testcases
+ok 67 - pump naive matrix n=50: exit 1 (duplicates found)
+ok 68 - pump naive matrix n=50: all 50 post_effect runs caught a duplicate
+ok 69 - pump naive matrix n=50: no duplicates at A or B
+ok 70 - pump naive matrix n=50: nothing lost
+ok 71 - pump naive matrix n=50: no errors or timeouts
+ok 72 - pump naive matrix n=50: client REPLY-blocked at every B/C crash
+ok 73 - pump naive matrix n=50: client SEND-blocked at every A crash
+ok 74 - pump fixed matrix n=50: exit 0
+ok 75 - pump fixed matrix n=50: all 100 runs PASS
+ok 76 - pump fixed matrix n=50: JUnit report has 100 testcases
+ok 77 - soak: 10 rounds of 4 matrices, every verdict stable
+ok 78 - usage: missing --client is rejected
+ok 79 - usage: unknown point is rejected
+ok 80 - usage: --hit 0 is rejected
+ok 81 - usage: unknown command is rejected
+ok 82 - error: missing server binary
+ok 83 - error: missing server is explained in the report
+ok 84 - error: missing client binary
+ok 85 - error: server that never calls vex_ready()
+ok 86 - error: never-ready server is explained
+ok 87 - error: server that exits at once
+ok 88 - error: client that fails
+ok 89 - error: hung client hits the timeout
+ok 90 - error: timeout is reported as TIMEOUT
+ok 91 - error: client rejecting bad arguments is an error, not a pass
+ok 92 - interrupt: SIGTERM mid-matrix exits 130
+ok 93 - interrupt: shared memory removed
+ok 94 - interrupt: server and client stopped
+ok 95 - production: brake works with probes compiled in and no runner
+ok 96 - production: pump works with probes compiled in and no runner
+ok 97 - hygiene: no test processes left running
+ok 98 - hygiene: no Vex shared memory left behind
+1..98
+# tests: 98   failed: 0   crashes injected: 1741   time: 81 s
